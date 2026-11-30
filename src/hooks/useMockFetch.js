@@ -11,29 +11,37 @@ import { useEffect, useState } from 'react'
  */
 export function useMockFetch(nombreArchivo) {
   const [data, setData] = useState(null)
-  const [loading, setLoading] = useState(true)
+  // De que archivo es la ultima respuesta (ok o error) que llego.
+  const [archivoCargado, setArchivoCargado] = useState(null)
   const [error, setError] = useState(null)
 
   useEffect(() => {
     if (!nombreArchivo) return
 
     let cancelado = false
-    setLoading(true)
-    setError(null)
 
+    // Los setState van solo en los callbacks, cuando llega la respuesta:
+    // nunca directamente en el cuerpo del efecto.
     fetch(`/data/${nombreArchivo}.json`)
       .then((res) => {
         if (!res.ok) throw new Error(`No se encontro /data/${nombreArchivo}.json`)
         return res.json()
       })
-      .then((json) => { if (!cancelado) setData(json) })
+      .then((json) => {
+        if (cancelado) return
+        setData(json)
+        setError(null)
+      })
       .catch((err) => { if (!cancelado) setError(err.message) })
-      .finally(() => { if (!cancelado) setLoading(false) })
+      .finally(() => { if (!cancelado) setArchivoCargado(nombreArchivo) })
 
     return () => { cancelado = true }
   }, [nombreArchivo])
 
-  return { data, loading, error }
+  // loading y error se calculan en el render en vez de resetearlos en el
+  // efecto: esta cargando mientras la ultima respuesta no sea de este archivo.
+  const loading = archivoCargado !== nombreArchivo
+  return { data, loading, error: loading ? null : error }
 }
 
 /** Formatea un importe (BigDecimal en el back) como precio en pesos. */

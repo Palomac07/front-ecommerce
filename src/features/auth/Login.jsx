@@ -185,7 +185,7 @@ function FormularioLogin() {
         </p>
 
         <p className="auth-nota">
-          Maqueta: ingresá con <strong>paloma@uade.edu.ar</strong> y cualquier contraseña.
+          Demo: ingresá con <strong>cliente@demo.com</strong> y la contraseña <strong>Demo1234</strong>.
         </p>
       </div>
     </section>

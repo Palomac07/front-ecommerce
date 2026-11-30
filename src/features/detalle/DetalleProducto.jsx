@@ -56,6 +56,7 @@ export default function DetalleProducto() {
       <div className="detalle-grid">
         <section className="detalle-columna-visual" aria-label="Galería de imágenes">
           <ImageGallery
+            key={producto.id}
             imagenes={producto.imagenes}
             tituloProducto={producto.nombre}
           />

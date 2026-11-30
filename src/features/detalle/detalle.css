@@ -411,6 +411,12 @@
   border: 1px solid #c8e6c9;
 }
 
+.buy-panel__mensaje--error {
+  background: #fdecea;
+  color: var(--color-error);
+  border: 1px solid #f5c6c0;
+}
+
 .buy-panel__mensaje--info {
   background: #e3f2fd;
   color: #1565c0;
