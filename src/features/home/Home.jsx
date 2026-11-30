@@ -1,13 +1,13 @@
 import { useState } from 'react'
-import { useMockFetch } from '../../hooks/useMockFetch.js'
+import { useApi } from '../../hooks/useApi.js'
 import Banner from './Banner.jsx'
 import CategoryStrip from './CategoryStrip.jsx'
 import ProductGrid from './ProductGrid.jsx'
 import './home.css'
 
 export default function Home() {
-    const productos = useMockFetch('productos')
-    const categorias = useMockFetch('categorias')
+    const productos = useApi('/api/productos')
+    const categorias = useApi('/api/categorias')
     const [categoriaId, setCategoriaId] = useState(null)
 
     const categoriaActiva = categorias.data?.find(

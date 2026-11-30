@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { formatearPrecio } from '../../hooks/useMockFetch'
+import { formatearPrecio } from '../../hooks/useApi.js'
 
 /**
  * "También te puede interesar": productos del catalogo que no estan en el

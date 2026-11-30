@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { useMockFetch } from '../../hooks/useMockFetch'
+import { useApi } from '../../hooks/useApi.js'
 import { cerrarSesion, obtenerSesion } from '../auth/sesion.js'
 import {
   agregarItem,
@@ -24,14 +24,14 @@ import './carrito.css'
  * es la fuente de verdad: despues de cada operacion se muestra el CarritoDTO
  * que devuelve, sin recalcular nada en el front.
  *
- * El catalogo (stock, imagenes, sugeridos) sigue saliendo de public/data.
+ * El catalogo (stock, imagenes, sugeridos) sale de GET /api/productos.
  * Requiere sesion: sin token, el back responde 401 y se manda al login.
  */
 export default function Carrito() {
   const navigate = useNavigate()
 
-  // GET /api/productos (todavia de la maqueta): stock e imagen de cada producto
-  const { data: productos } = useMockFetch('productos')
+  // GET /api/productos (publico): stock e imagen de cada producto
+  const { data: productos } = useApi('/api/productos')
 
   const [carrito, setCarrito] = useState(null)
   const [cargando, setCargando] = useState(true)

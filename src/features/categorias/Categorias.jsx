@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
-import { useMockFetch } from '../../hooks/useMockFetch'
+import { useApi } from '../../hooks/useApi.js'
 import CategoriasTable from './CategoriasTable'
 import CategoriaForm from './CategoriaForm'
 import CategoriaDetalle from './CategoriaDetalle'
@@ -12,7 +12,7 @@ export default function Categorias() {
   const navigate = useNavigate()
 
   // GET /api/categorias
-  const { data, loading, error } = useMockFetch('categorias')
+  const { data, loading, error } = useApi('/api/categorias')
 
   const [categoriasLocales, setCategoriasLocales] = useState(null)
   const [mostrarFormulario, setMostrarFormulario] = useState(false)

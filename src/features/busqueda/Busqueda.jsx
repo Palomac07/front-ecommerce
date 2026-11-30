@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useMockFetch } from '../../hooks/useMockFetch.js'
+import { useApi } from '../../hooks/useApi.js'
 import SearchBar from './SearchBar.jsx'
 import ProductList from './ProductList.jsx'
 import EmptyState from './EmptyState.jsx'
@@ -8,8 +8,8 @@ import SortDropdown from './SortDropdown.jsx'
 import { filtrarProductos, validarPrecios } from './filtrarProductos.js'
 
 export default function Busqueda() {
-  const productosFetch = useMockFetch('productos')
-  const categoriasFetch = useMockFetch('categorias')
+  const productosFetch = useApi('/api/productos')
+  const categoriasFetch = useApi('/api/categorias')
   const [texto, setTexto] = useState('')
   const [categoriaId, setCategoriaId] = useState('')
   const [minimo, setMinimo] = useState('')

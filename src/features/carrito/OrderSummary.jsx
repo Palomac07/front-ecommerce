@@ -1,4 +1,4 @@
-import { formatearPrecio } from '../../hooks/useMockFetch'
+import { formatearPrecio } from '../../hooks/useApi.js'
 
 /**
  * Resumen de la compra a partir del CarritoDTO. children es el lugar para la

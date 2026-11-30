@@ -1,6 +1,6 @@
 
 import { useState } from 'react'
-import { useMockFetch } from '../../hooks/useMockFetch'
+import { useApi } from '../../hooks/useApi.js'
 import MyListingsTable from './MyListingsTable'
 import DeleteConfirmModal from './DeleteConfirmModal'
 import ProductForm from './ProductForm'
@@ -24,7 +24,7 @@ const liberarImagenes = (imagenes = [], excepto = null) => {
 }
 
 export default function MisProductos() {
-  const { data, loading, error } = useMockFetch('productos')
+  const { data, loading, error } = useApi('/api/productos')
 
   const [mostrarFormulario, setMostrarFormulario] = useState(false)
   const [productoSeleccionado, setProductoSeleccionado] = useState(null)

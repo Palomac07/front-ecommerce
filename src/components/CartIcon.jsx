@@ -1,11 +1,10 @@
 import { NavLink } from 'react-router-dom'
 
-export default function CartIcon({ cantidad = 0 }) {
+export default function CartIcon() {
     return (
         <NavLink
             to="/carrito"
             className="btn-carrito"
-            aria-label={'Carrito, ' + cantidad + (cantidad === 1 ? ' producto' : ' productos')}
         >
             <svg
                 width="20"
@@ -23,9 +22,6 @@ export default function CartIcon({ cantidad = 0 }) {
                 <circle cx="18" cy="20" r="1" />
             </svg>
             Carrito
-            {cantidad > 0 && (
-                <span className="badge" aria-hidden="true">{cantidad}</span>
-            )}
         </NavLink>
     )
 }

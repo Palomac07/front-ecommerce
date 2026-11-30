@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { formatearPrecio } from '../../hooks/useMockFetch'
+import { formatearPrecio } from '../../hooks/useApi.js'
 
 /** fechaCheckout llega como LocalDateTime ("2026-10-19T21:00:00"), sin zona. */
 function formatearFecha(fecha) {

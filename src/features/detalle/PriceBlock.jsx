@@ -1,4 +1,4 @@
-import { formatearPrecio } from '../../hooks/useMockFetch'
+import { formatearPrecio } from '../../hooks/useApi.js'
 
 export default function PriceBlock({ precio }) {
   const cuotas = precio != null ? Math.round((Number(precio) / 6) * 100) / 100 : null

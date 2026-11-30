@@ -1,5 +1,5 @@
 
-import { formatearPrecio } from '../../hooks/useMockFetch'
+import { formatearPrecio } from '../../hooks/useApi.js'
 
 export default function MyListingsTable({
   productos,

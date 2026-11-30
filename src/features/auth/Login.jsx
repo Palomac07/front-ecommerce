@@ -17,11 +17,14 @@ import './auth.css'
  * cuenta (GET /api/usuarios/{id}) y permite cerrar la sesion.
  */
 export default function Login() {
+  const navigate = useNavigate()
   const [sesion, setSesion] = useState(() => obtenerSesion())
 
   function handleCerrarSesion() {
     cerrarSesion()
     setSesion(null)
+    // Navegar hace que el header se vuelva a dibujar y muestre "Ingresar".
+    navigate('/login', { replace: true })
   }
 
   if (sesion) {
