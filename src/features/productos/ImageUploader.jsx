@@ -1,81 +1,91 @@
-
 import { useState } from 'react'
 
+const MAX_URL = 500
+
+/**
+ * Agrega imagenes por URL. El back (ImagenProductoRequest) guarda la URL de
+ * la imagen, no el archivo: por eso no se elige un archivo del disco, que
+ * solo existiria en este navegador.
+ *
+ * Acepta rutas del front (/img/audio.svg) o direcciones web (https://...).
+ */
 export default function ImageUploader({
   imagenes = [],
   onImagenesChange,
   maxImagenes = 5
 }) {
+  const [url, setUrl] = useState('')
   const [error, setError] = useState('')
 
-  const handleSeleccionarImagenes = (event) => {
-    const archivos = Array.from(event.target.files || [])
-
+  const handleAgregar = () => {
+    const valor = url.trim()
     setError('')
 
-    if (imagenes.length + archivos.length > maxImagenes) {
-      setError(`Podés seleccionar hasta ${maxImagenes} imágenes.`)
-      event.target.value = ''
+    if (!valor) {
+      setError('Escribí la URL de la imagen.')
+      return
+    }
+    if (!valor.startsWith('/') && !/^https?:\/\//.test(valor)) {
+      setError('La URL tiene que empezar con / o con http:// o https://')
+      return
+    }
+    if (valor.length > MAX_URL) {
+      setError(`La URL no puede superar los ${MAX_URL} caracteres.`)
+      return
+    }
+    if (imagenes.length >= maxImagenes) {
+      setError(`Podés agregar hasta ${maxImagenes} imágenes.`)
       return
     }
 
-    const archivosInvalidos = archivos.some(
-      (archivo) => !['image/jpeg', 'image/png', 'image/webp'].includes(archivo.type)
-    )
-
-    if (archivosInvalidos) {
-      setError('Solo se permiten imágenes JPG, PNG o WebP.')
-      event.target.value = ''
-      return
-    }
-
-    const archivosGrandes = archivos.some(
-      (archivo) => archivo.size > 5 * 1024 * 1024
-    )
-
-    if (archivosGrandes) {
-      setError('Cada imagen debe pesar como máximo 5 MB.')
-      event.target.value = ''
-      return
-    }
-
-    const nuevasImagenes = archivos.map((archivo) => ({
-      id: crypto.randomUUID(),
-      archivo,
-      vistaPrevia: URL.createObjectURL(archivo)
-    }))
-
-    onImagenesChange([...imagenes, ...nuevasImagenes])
-    event.target.value = ''
+    onImagenesChange([...imagenes, { id: crypto.randomUUID(), url: valor }])
+    setUrl('')
   }
 
-  
+  // Enter en el campo agrega la imagen en vez de enviar todo el formulario.
+  const handleKeyDown = (event) => {
+    if (event.key === 'Enter') {
+      event.preventDefault()
+      handleAgregar()
+    }
+  }
 
   return (
     <div className="image-uploader">
-      <label htmlFor="producto-imagenes">
+      <label htmlFor="producto-imagen-url">
         Imágenes del producto
       </label>
 
       <p className="image-uploader-ayuda">
-        Podés agregar hasta {maxImagenes} imágenes en formato JPG,
-        PNG o WebP (máximo 5 MB cada una).
+        Podés agregar hasta {maxImagenes} imágenes por URL, por ejemplo
+        /img/audio.svg o https://...
       </p>
 
-      <input
-        id="producto-imagenes"
-        type="file"
-        accept="image/jpeg,image/png,image/webp"
-        multiple
-        onChange={handleSeleccionarImagenes}
-        disabled={imagenes.length >= maxImagenes}
-      />
+      <div className="image-uploader-fila">
+        <input
+          id="producto-imagen-url"
+          type="text"
+          value={url}
+          onChange={(event) => setUrl(event.target.value)}
+          onKeyDown={handleKeyDown}
+          placeholder="/img/celulares.svg"
+          disabled={imagenes.length >= maxImagenes}
+        />
+        <button
+          type="button"
+          className="btn btn-secundario"
+          onClick={handleAgregar}
+          disabled={imagenes.length >= maxImagenes}
+        >
+          Agregar
+        </button>
+      </div>
 
       {error && (
         <p className="campo-error" role="alert">
           {error}
         </p>
       )}
-          </div>
+    </div>
   )
 }

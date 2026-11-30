@@ -1,12 +1,14 @@
 
 import { useState } from 'react'
 
-const MAX_NOMBRE = 50
-const MAX_DESCRIPCION = 255
+// Mismos limites que CategoriaRequest en el back.
+const MAX_NOMBRE = 60
+const MAX_DESCRIPCION = 200
 
 export default function CategoriaForm({
   categoriaInicial = null,
   categoriasExistentes = [],
+  guardando = false,
   onGuardar,
   onCancelar
 }) {
@@ -142,8 +144,8 @@ export default function CategoriaForm({
           Cancelar
         </button>
 
-        <button type="submit" className="btn">
-          {esEdicion ? 'Guardar cambios' : 'Crear categoría'}
+        <button type="submit" className="btn" disabled={guardando}>
+          {guardando ? 'Guardando...' : esEdicion ? 'Guardar cambios' : 'Crear categoría'}
         </button>
       </div>
     </form>

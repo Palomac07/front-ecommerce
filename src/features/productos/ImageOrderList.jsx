@@ -56,7 +56,7 @@ export default function ImageOrderList({
         {imagenes.map((imagen, indice) => (
           <div className="image-order-item" key={imagen.id}>
             <img
-              src={imagen.vistaPrevia}
+              src={imagen.url}
               alt={`Imagen ${indice + 1} del producto`}
             />
 

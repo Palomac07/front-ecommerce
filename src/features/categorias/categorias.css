@@ -40,6 +40,12 @@
   font-size: 20px;
 }
 
+.categorias-mensaje.categorias-mensaje--error {
+  background-color: #fdecea;
+  color: var(--color-error);
+  border-color: #f5c6c0;
+}
+
 .categorias-mensaje {
   margin: 0;
   padding: 14px 18px;

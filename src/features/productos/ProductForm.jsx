@@ -4,48 +4,38 @@ import FormField from './FormField'
 import ImageUploader from './ImageUploader'
 import ImageOrderList from './ImageOrderList'
 
-const categoriaIds = {
-  Celulares: 1,
-  Notebooks: 2,
-  Audio: 3,
-  Gaming: 4
-}
-
+/**
+ * Formulario de ProductoRequest. Al editar, productoInicial es el
+ * ProductoDetalleResponse del back (trae descripcion, categoriaNombre e
+ * imagenes). Las categorias del select vienen de GET /api/categorias.
+ */
 export default function ProductForm({
   productoInicial = null,
+  categorias = [],
+  guardando = false,
   onGuardar,
   onCancelar
 }) {
+  // El detalle trae categoriaNombre; el back pide categoriaId.
+  const categoriaInicial = categorias.find(
+    (categoria) => categoria.nombre === productoInicial?.categoriaNombre
+  )
+
   const [formulario, setFormulario] = useState({
     nombre: productoInicial?.nombre ?? '',
     descripcion: productoInicial?.descripcion ?? '',
     precio: productoInicial?.precio ?? '',
     stock: productoInicial?.stock ?? '',
-    categoriaId:
-      productoInicial?.categoriaId ??
-      categoriaIds[productoInicial?.categoriaNombre] ??
-      ''
+    categoriaId: categoriaInicial?.id ?? ''
   })
 
   const [errores, setErrores] = useState({})
+  // Imagenes NUEVAS a agregar. Las ya guardadas (imagenesGuardadas) no se
+  // pueden quitar ni reordenar: el back no tiene endpoint para eso.
   const [imagenes, setImagenes] = useState([])
+  const imagenesGuardadas = productoInicial?.imagenes ?? []
 
   const esEdicion = Boolean(productoInicial)
-
-  const handleImagenesChange = (nuevasImagenes) => {
-    // Liberamos las vistas previas que se quitaron.
-    imagenes.forEach((imagen) => {
-      const sigueSeleccionada = nuevasImagenes.some(
-        (nueva) => nueva.id === imagen.id
-      )
-
-      if (!sigueSeleccionada && imagen.vistaPrevia?.startsWith('blob:')) {
-        URL.revokeObjectURL(imagen.vistaPrevia)
-      }
-    })
-
-    setImagenes(nuevasImagenes)
-  }
 
   const handleChange = (event) => {
     const { name, value } = event.target
@@ -184,22 +174,41 @@ export default function ProductForm({
           aria-invalid={Boolean(errores.categoriaId)}
         >
           <option value="">Seleccionar categoría</option>
-          <option value="1">Celulares</option>
-          <option value="2">Notebooks</option>
-          <option value="3">Audio</option>
-          <option value="4">Gaming</option>
+          {categorias.map((categoria) => (
+            <option key={categoria.id} value={categoria.id}>
+              {categoria.nombre}
+            </option>
+          ))}
         </select>
       </FormField>
 
       <div className="producto-form-imagenes">
+        {imagenesGuardadas.length > 0 && (
+          <div className="image-order-list">
+            <h3>Imágenes guardadas</h3>
+            <p>Las nuevas se agregan después de estas.</p>
+            <div className="image-order-grid">
+              {imagenesGuardadas.map((imagen, indice) => (
+                <div className="image-order-item" key={imagen.id}>
+                  <img src={imagen.url} alt={`Imagen ${indice + 1} del producto`} />
+                  <div className="image-order-info">
+                    <span>{indice === 0 ? 'Imagen principal' : `Imagen ${indice + 1}`}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
         <ImageUploader
           imagenes={imagenes}
-          onImagenesChange={handleImagenesChange}
+          maxImagenes={Math.max(0, 5 - imagenesGuardadas.length)}
+          onImagenesChange={setImagenes}
         />
 
         <ImageOrderList
           imagenes={imagenes}
-          onImagenesChange={handleImagenesChange}
+          onImagenesChange={setImagenes}
         />
       </div>
 
@@ -207,13 +216,15 @@ export default function ProductForm({
         <button
           type="button"
           className="btn btn-secundario"
-          onClick={() => onCancelar(imagenes)}
+          onClick={onCancelar}
         >
           Cancelar
         </button>
 
-        <button type="submit" className="btn">
-          {esEdicion ? 'Guardar cambios' : 'Publicar producto'}
+        <button type="submit" className="btn" disabled={guardando}>
+          {guardando
+            ? 'Guardando...'
+            : esEdicion ? 'Guardar cambios' : 'Publicar producto'}
         </button>
       </div>
     </form>
