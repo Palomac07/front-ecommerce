@@ -1,6 +1,7 @@
 
 export default function DeleteConfirmModal({
   producto,
+  eliminando = false,
   onConfirmar,
   onCancelar
 }) {
@@ -38,8 +39,9 @@ export default function DeleteConfirmModal({
             type="button"
             className="btn-accion btn-eliminar"
             onClick={onConfirmar}
+            disabled={eliminando}
           >
-            Sí, eliminar
+            {eliminando ? 'Eliminando...' : 'Sí, eliminar'}
           </button>
         </div>
       </div>

@@ -1,7 +1,15 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
-import { useMockFetch } from '../../hooks/useMockFetch'
-import { conCantidad, crearItem, recalcularCarrito, vaciarCarrito } from './carritoCalculos'
+import { Link, useNavigate } from 'react-router-dom'
+import { useApi } from '../../hooks/useApi.js'
+import { cerrarSesion, obtenerSesion } from '../auth/sesion.js'
+import {
+  agregarItem,
+  cambiarCantidad,
+  checkout,
+  obtenerCarrito,
+  quitarItem,
+  vaciar,
+} from './carritoApi.js'
 import CartItemList from './CartItemList'
 import CheckoutButton from './CheckoutButton'
 import CheckoutResult from './CheckoutResult'
@@ -12,156 +20,153 @@ import './carrito.css'
 /**
  * Carrito y checkout — Dueña: Lucia
  *
- * Orquesta el estado del carrito. Las operaciones del back se simulan con
- * estado local y cada handler indica el endpoint que reemplaza. Los objetos
- * mantienen la forma de CarritoDTO / ItemCarritoDTO, asi que al conectar la
- * API real solo cambia el fetch.
+ * Conectado a la API real (/api/carrito) a traves de carritoApi.js. El back
+ * es la fuente de verdad: despues de cada operacion se muestra el CarritoDTO
+ * que devuelve, sin recalcular nada en el front.
+ *
+ * El catalogo (stock, imagenes, sugeridos) sale de GET /api/productos.
+ * Requiere sesion: sin token, el back responde 401 y se manda al login.
  */
 export default function Carrito() {
-  // GET /api/carrito
-  const { data, loading, error } = useMockFetch('carrito')
+  const navigate = useNavigate()
 
-  // GET /api/productos: stock e imagen de cada producto del carrito
-  const { data: productos } = useMockFetch('productos')
+  // GET /api/productos (publico): stock e imagen de cada producto
+  const { data: productos } = useApi('/api/productos')
 
-  // POST /api/carrito responde 201 con un CarritoDTO vacio (carrito-vacio.json)
-  const [crearSolicitado, setCrearSolicitado] = useState(false)
-  const {
-    data: carritoCreado,
-    loading: cargandoCreado,
-    error: errorCreado,
-  } = useMockFetch(crearSolicitado ? 'carrito-vacio' : null)
-  const creando = crearSolicitado && cargandoCreado
+  const [carrito, setCarrito] = useState(null)
+  const [cargando, setCargando] = useState(true)
+  const [error, setError] = useState(null)
+  // Cambia para volver a disparar la carga inicial (boton "Reintentar").
+  const [intento, setIntento] = useState(0)
 
-  // Resultado de la ultima operacion simulada (PUT, POST, DELETE)
-  const [carritoLocal, setCarritoLocal] = useState(null)
+  // true mientras hay una operacion en curso: evita dobles clics.
+  const [operando, setOperando] = useState(false)
   const [mensaje, setMensaje] = useState(null)
 
-  // Carrito que se esta confirmando y CheckoutResponse de la ultima compra
-  const [pedidoCheckout, setPedidoCheckout] = useState(null)
+  const [procesandoCheckout, setProcesandoCheckout] = useState(false)
   const [resultadoCheckout, setResultadoCheckout] = useState(null)
 
-  const carrito = carritoLocal ?? carritoCreado ?? data
-
-  useEffect(() => {
-    if (!pedidoCheckout) return
-
-    // Misma bandera que useMockFetch: con StrictMode el efecto corre dos veces.
-    let cancelado = false
-
-    // POST /api/carrito/checkout
-    fetch('/data/checkout.json')
-      .then((res) => {
-        if (!res.ok) throw new Error('No se pudo confirmar la compra.')
-        return res.json()
-      })
-      .then((json) => {
-        if (cancelado) return
-        // El back calcula cantidad y monto con el carrito confirmado; el mock
-        // trae los del carrito original, asi que se completan con el pedido.
-        setResultadoCheckout({
-          ...json,
-          cantidadItemsComprados: pedidoCheckout.cantidadProductos,
-          montoTotal: pedidoCheckout.total,
-        })
-        // Tras un checkout exitoso el back vacia el carrito.
-        setCarritoLocal(vaciarCarrito(pedidoCheckout))
-      })
-      .catch((err) => {
-        if (!cancelado) setMensaje({ tipo: 'error', texto: err.message })
-      })
-      .finally(() => {
-        if (!cancelado) setPedidoCheckout(null)
-      })
-
-    return () => { cancelado = true }
-  }, [pedidoCheckout])
-
-  const buscarProducto = (productoId) =>
-    productos?.find((producto) => producto.id === productoId)
-
-  const handleCrearCarrito = () => {
-    // POST /api/carrito
-    setCrearSolicitado(true)
+  /** Token vencido o invalido: se borra la sesion y se va al login. */
+  const irAlLogin = () => {
+    cerrarSesion()
+    navigate('/login', { replace: true })
   }
 
-  const handleCambiarCantidad = (productoId, cantidad) => {
-    // PUT /api/carrito/items/{productoId}  body { cantidad }
-    const producto = buscarProducto(productoId)
-    if (cantidad < 1) return
-    if (!producto || cantidad > producto.stock) {
-      setMensaje({
-        tipo: 'error',
-        texto: `No hay stock suficiente de ${producto?.nombre ?? 'este producto'}.`,
-      })
+  // Carga inicial: GET /api/carrito (si no existe, carritoApi lo crea).
+  // Depende de navigate e intento: corre al montar y en cada "Reintentar".
+  useEffect(() => {
+    if (!obtenerSesion()) {
+      navigate('/login', { replace: true })
       return
     }
 
-    setCarritoLocal(
-      recalcularCarrito(
-        carrito,
-        carrito.items.map((item) =>
-          item.productoId === productoId ? conCantidad(item, cantidad) : item
-        )
-      )
-    )
+    // Con StrictMode el efecto corre dos veces: la bandera descarta la
+    // respuesta de la primera ejecucion.
+    let cancelado = false
+
+    async function cargarCarrito() {
+      try {
+        const datos = await obtenerCarrito()
+        if (!cancelado) setCarrito(datos)
+      } catch (err) {
+        if (cancelado) return
+        if (err.status === 401) {
+          cerrarSesion()
+          navigate('/login', { replace: true })
+          return
+        }
+        setError(err.message)
+      } finally {
+        if (!cancelado) setCargando(false)
+      }
+    }
+
+    cargarCarrito()
+    return () => { cancelado = true }
+  }, [navigate, intento])
+
+  const handleReintentar = () => {
+    setCargando(true)
+    setError(null)
+    setIntento((anterior) => anterior + 1)
+  }
+
+  /**
+   * Ejecuta una operacion contra el back mostrando "operando" y, si falla,
+   * el mensaje de error que mando el back (por ejemplo, falta de stock).
+   */
+  async function operar(accion, textoOk) {
+    if (operando) return
+    setOperando(true)
     setMensaje(null)
+    try {
+      await accion()
+      if (textoOk) setMensaje({ tipo: 'ok', texto: textoOk })
+    } catch (err) {
+      if (err.status === 401) {
+        irAlLogin()
+        return
+      }
+      setMensaje({ tipo: 'error', texto: err.message })
+    } finally {
+      setOperando(false)
+    }
+  }
+
+  const handleCambiarCantidad = (productoId, cantidad) => {
+    if (cantidad < 1) return
+    // PUT /api/carrito/items/{productoId}  body { cantidad }
+    // El back valida el stock y responde 400 si no alcanza.
+    operar(async () => {
+      setCarrito(await cambiarCantidad(productoId, cantidad))
+    })
   }
 
   const handleEliminarItem = (productoId) => {
     // DELETE /api/carrito/items/{productoId}
     const eliminado = carrito.items.find((item) => item.productoId === productoId)
-    setCarritoLocal(
-      recalcularCarrito(
-        carrito,
-        carrito.items.filter((item) => item.productoId !== productoId)
-      )
-    )
-    setMensaje({ tipo: 'ok', texto: `Se quitó "${eliminado.nombre}" del carrito.` })
+    operar(async () => {
+      setCarrito(await quitarItem(productoId))
+    }, `Se quitó "${eliminado?.nombre}" del carrito.`)
   }
 
   const handleAgregarProducto = (productoId, cantidad) => {
     // POST /api/carrito/items  body { productoId, cantidad }
     // Si el producto ya esta en el carrito, el back suma la cantidad.
-    const producto = buscarProducto(productoId)
-    const existente = carrito.items.find((item) => item.productoId === productoId)
-    const cantidadFinal = (existente?.cantidad ?? 0) + cantidad
-
-    if (!producto || cantidadFinal > producto.stock) {
-      setMensaje({
-        tipo: 'error',
-        texto: `No hay stock suficiente de ${producto?.nombre ?? 'este producto'}.`,
-      })
-      return
-    }
-
-    const items = existente
-      ? carrito.items.map((item) =>
-          item.productoId === productoId ? conCantidad(item, cantidadFinal) : item
-        )
-      : [...carrito.items, crearItem(producto, cantidad)]
-
-    setCarritoLocal(recalcularCarrito(carrito, items))
-    setMensaje({ tipo: 'ok', texto: `Agregaste "${producto.nombre}" al carrito.` })
+    const producto = productos?.find((p) => p.id === productoId)
+    operar(async () => {
+      setCarrito(await agregarItem(productoId, cantidad))
+    }, `Agregaste "${producto?.nombre ?? 'el producto'}" al carrito.`)
   }
 
   const handleVaciarCarrito = () => {
-    // DELETE /api/carrito/items → 204 sin cuerpo. El carrito queda igual que
-    // carrito-vacio.json: mismo id y usuarioId, sin items y en cero.
-    setCarritoLocal(vaciarCarrito(carrito))
-    setMensaje({ tipo: 'ok', texto: 'Vaciaste el carrito.' })
+    // DELETE /api/carrito/items -> 204 sin cuerpo: se vuelve a pedir el carrito.
+    operar(async () => {
+      await vaciar()
+      setCarrito(await obtenerCarrito())
+    }, 'Vaciaste el carrito.')
   }
 
-  const handleCheckout = () => {
-    if (carrito.items.length === 0) return
+  const handleCheckout = async () => {
+    if (carrito.items.length === 0 || procesandoCheckout) return
     setResultadoCheckout(null)
     setMensaje(null)
-    setPedidoCheckout(carrito)
+    setProcesandoCheckout(true)
+    try {
+      // POST /api/carrito/checkout: el back descuenta stock y vacia el carrito.
+      const resultado = await checkout()
+      setResultadoCheckout(resultado)
+      setCarrito(await obtenerCarrito())
+    } catch (err) {
+      if (err.status === 401) {
+        irAlLogin()
+        return
+      }
+      setMensaje({ tipo: 'error', texto: err.message })
+    } finally {
+      setProcesandoCheckout(false)
+    }
   }
-
-  // Si el usuario no tiene carrito, el back responde 404 al GET y se ofrece
-  // crearlo. Con un carrito ya existente (aunque este vacio) el POST da 409.
-  const sinCarrito = !loading && !carrito
 
   const sugeridos = carrito && productos
     ? productos.filter(
@@ -197,25 +202,14 @@ export default function Carrito() {
         </p>
       )}
 
-      {loading && <p className="estado-carga">Cargando carrito...</p>}
+      {cargando && <p className="estado-carga">Cargando carrito...</p>}
 
-      {sinCarrito && (
+      {!cargando && error && (
         <div className="carrito-aviso card" role="alert">
-          <h2>No encontramos tu carrito</h2>
-          {error && <p className="carrito-texto-error">Error: {error}</p>}
-          {errorCreado && (
-            <p className="carrito-texto-error">
-              No se pudo crear el carrito: {errorCreado}
-            </p>
-          )}
-          <p>Si todavía no tenés uno, podés crearlo ahora.</p>
-          <button
-            type="button"
-            className="btn"
-            onClick={handleCrearCarrito}
-            disabled={creando}
-          >
-            {creando ? 'Creando...' : 'Crear carrito'}
+          <h2>No pudimos cargar tu carrito</h2>
+          <p className="carrito-texto-error">Error: {error}</p>
+          <button type="button" className="btn" onClick={handleReintentar}>
+            Reintentar
           </button>
         </div>
       )}
@@ -246,7 +240,7 @@ export default function Carrito() {
             <OrderSummary carrito={carrito}>
               <CheckoutButton
                 carritoVacio={carrito.items.length === 0}
-                procesando={pedidoCheckout !== null}
+                procesando={procesandoCheckout}
                 onConfirmar={handleCheckout}
               />
             </OrderSummary>

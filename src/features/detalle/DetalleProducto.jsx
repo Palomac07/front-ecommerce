@@ -1,5 +1,5 @@
 import { useParams, Link } from 'react-router-dom'
-import { useMockFetch } from '../../hooks/useMockFetch'
+import { useApi } from '../../hooks/useApi.js'
 import ImageGallery from './ImageGallery'
 import ProductInfo from './ProductInfo'
 import BuyPanel from './BuyPanel'
@@ -7,7 +7,7 @@ import './detalle.css'
 
 export default function DetalleProducto() {
   const { id } = useParams()
-  const { data: producto, loading, error } = useMockFetch(id ? `producto-${id}` : null)
+  const { data: producto, loading, error } = useApi(id ? `/api/productos/${id}` : null)
 
   if (loading) {
     return (
@@ -56,6 +56,7 @@ export default function DetalleProducto() {
       <div className="detalle-grid">
         <section className="detalle-columna-visual" aria-label="Galería de imágenes">
           <ImageGallery
+            key={producto.id}
             imagenes={producto.imagenes}
             tituloProducto={producto.nombre}
           />

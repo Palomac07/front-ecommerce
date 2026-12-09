@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { cerrarSesion, obtenerSesion } from '../auth/sesion.js'
+import { agregarItem } from '../carrito/carritoApi.js'
 import StockBadge from './StockBadge'
 import PriceBlock from './PriceBlock'
 
@@ -32,19 +34,37 @@ export default function BuyPanel({ producto }) {
     setMensajeAccion(null)
   }
 
-  const handleAgregarAlCarrito = () => {
-    if (!hayStock) return
+  // POST /api/carrito/items con { productoId, cantidad }. Necesita sesion:
+  // sin token (o con uno vencido) se manda al usuario a /login.
+  const handleAgregarAlCarrito = async () => {
+    if (!hayStock || agregando) return
+    if (!obtenerSesion()) {
+      navigate('/login')
+      return
+    }
+
     setAgregando(true)
-    setMensajeAccion({
-      tipo: 'exito',
-      texto: `¡Se ${cantidad === 1 ? 'agregó 1 unidad' : `agregaron ${cantidad} unidades`} al carrito!`
-    })
-    setTimeout(() => {
+    setMensajeAccion(null)
+    try {
+      await agregarItem(producto.id, cantidad)
+      setMensajeAccion({
+        tipo: 'exito',
+        texto: `¡Se ${cantidad === 1 ? 'agregó 1 unidad' : `agregaron ${cantidad} unidades`} al carrito!`
+      })
+      setTimeout(() => {
+        setMensajeAccion((actual) => (actual?.tipo === 'exito' ? null : actual))
+      }, 2500)
+    } catch (error) {
+      if (error.status === 401) {
+        cerrarSesion()
+        navigate('/login')
+        return
+      }
+      // Por ejemplo "Stock insuficiente...", tal cual lo manda el back.
+      setMensajeAccion({ tipo: 'error', texto: error.message })
+    } finally {
       setAgregando(false)
-    }, 400)
-    setTimeout(() => {
-      setMensajeAccion((actual) => (actual?.tipo === 'exito' ? null : actual))
-    }, 2500)
+    }
   }
 
   const handleComprarAhora = () => {
@@ -117,17 +137,17 @@ export default function BuyPanel({ producto }) {
         <button
           type="button"
           className={`btn btn-secundario buy-panel__btn-carrito ${agregando ? 'buy-panel__btn-carrito--pulsado' : ''}`}
-          disabled={!hayStock}
+          disabled={!hayStock || agregando}
           onClick={handleAgregarAlCarrito}
         >
-          {agregando ? '¡Agregado!' : 'Agregar al carrito'}
+          {agregando ? 'Agregando...' : 'Agregar al carrito'}
         </button>
       </div>
 
       {mensajeAccion && (
         <div
           className={`buy-panel__mensaje buy-panel__mensaje--${mensajeAccion.tipo}`}
-          role="status"
+          role={mensajeAccion.tipo === 'error' ? 'alert' : 'status'}
         >
           {mensajeAccion.texto}
         </div>

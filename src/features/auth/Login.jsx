@@ -17,11 +17,14 @@ import './auth.css'
  * cuenta (GET /api/usuarios/{id}) y permite cerrar la sesion.
  */
 export default function Login() {
+  const navigate = useNavigate()
   const [sesion, setSesion] = useState(() => obtenerSesion())
 
   function handleCerrarSesion() {
     cerrarSesion()
     setSesion(null)
+    // Navegar hace que el header se vuelva a dibujar y muestre "Ingresar".
+    navigate('/login', { replace: true })
   }
 
   if (sesion) {
@@ -185,7 +188,7 @@ function FormularioLogin() {
         </p>
 
         <p className="auth-nota">
-          Maqueta: ingresá con <strong>paloma@uade.edu.ar</strong> y cualquier contraseña.
+          Demo: ingresá con <strong>cliente@demo.com</strong> y la contraseña <strong>Demo1234</strong>.
         </p>
       </div>
     </section>

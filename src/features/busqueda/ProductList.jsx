@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { formatearPrecio } from '../../hooks/useMockFetch.js'
+import { formatearPrecio } from '../../hooks/useApi.js'
 
 export default function ProductList({ productos }) {
   return (

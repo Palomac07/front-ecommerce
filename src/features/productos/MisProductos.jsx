@@ -1,49 +1,59 @@
-
 import { useState } from 'react'
-import { useMockFetch } from '../../hooks/useMockFetch'
+import { useApi } from '../../hooks/useApi.js'
 import MyListingsTable from './MyListingsTable'
 import DeleteConfirmModal from './DeleteConfirmModal'
 import ProductForm from './ProductForm'
+import {
+  actualizarProducto,
+  agregarImagen,
+  crearProducto,
+  eliminarProducto,
+  obtenerProducto
+} from './productosApi.js'
 import './productos.css'
 
-const categorias = {
-  1: 'Celulares',
-  2: 'Notebooks',
-  3: 'Audio',
-  4: 'Gaming'
-}
-
-const liberarImagenes = (imagenes = [], excepto = null) => {
-  imagenes.forEach((imagen) => {
-    const url = imagen.vistaPrevia
-
-    if (url?.startsWith('blob:') && url !== excepto) {
-      URL.revokeObjectURL(url)
-    }
-  })
-}
-
+/**
+ * Mis productos: alta, edicion y baja contra la API real.
+ * Despues de cada operacion se vuelve a pedir la lista al back (recargar).
+ */
 export default function MisProductos() {
-  const { data, loading, error } = useMockFetch('productos')
+  // GET /api/productos y GET /api/categorias (para el select del formulario)
+  const { data, loading, error, recargar } = useApi('/api/productos')
+  const { data: categorias } = useApi('/api/categorias')
 
   const [mostrarFormulario, setMostrarFormulario] = useState(false)
+  // Al editar: el ProductoDetalleResponse (el listado no trae la descripcion).
   const [productoSeleccionado, setProductoSeleccionado] = useState(null)
   const [productoAEliminar, setProductoAEliminar] = useState(null)
-  const [productosLocales, setProductosLocales] = useState(null)
   const [mensaje, setMensaje] = useState('')
+  // Mensaje de error del back (403, datos invalidos, producto en un carrito...)
+  const [errorAccion, setErrorAccion] = useState('')
+  const [guardando, setGuardando] = useState(false)
 
-  const productosMostrados = productosLocales ?? data ?? []
+  const productosMostrados = data ?? []
+
+  const limpiarMensajes = () => {
+    setMensaje('')
+    setErrorAccion('')
+  }
 
   const handleNuevoProducto = () => {
     setProductoSeleccionado(null)
     setMostrarFormulario(true)
-    setMensaje('')
+    limpiarMensajes()
   }
 
-  const handleEditar = (producto) => {
-    setProductoSeleccionado(producto)
-    setMostrarFormulario(true)
-    setMensaje('')
+  const handleEditar = async (producto) => {
+    limpiarMensajes()
+    setMostrarFormulario(false)
+    try {
+      // GET /api/productos/{id}: trae descripcion e imagenes para el formulario
+      const detalle = await obtenerProducto(producto.id)
+      setProductoSeleccionado(detalle)
+      setMostrarFormulario(true)
+    } catch (err) {
+      setErrorAccion(err.message)
+    }
   }
 
   const handleEliminar = (producto) => {
@@ -54,86 +64,71 @@ export default function MisProductos() {
     setProductoAEliminar(null)
   }
 
-  const handleConfirmarEliminar = () => {
+  const handleConfirmarEliminar = async () => {
     if (!productoAEliminar) return
+    const producto = productoAEliminar
 
-    const productosActualizados = productosMostrados.filter(
-      (producto) => producto.id !== productoAEliminar.id
-    )
-
-    const url = productoAEliminar.imagenPrincipalUrl
-
-    if (url?.startsWith('blob:')) {
-      URL.revokeObjectURL(url)
+    setGuardando(true)
+    limpiarMensajes()
+    try {
+      // DELETE /api/productos/{id}
+      await eliminarProducto(producto.id)
+      setMensaje(`Producto "${producto.nombre}" eliminado correctamente.`)
+      recargar()
+    } catch (err) {
+      setErrorAccion(err.message)
+    } finally {
+      setGuardando(false)
+      setProductoAEliminar(null)
     }
-
-    setProductosLocales(productosActualizados)
-
-    setMensaje(
-      `Producto "${productoAEliminar.nombre}" eliminado correctamente.`
-    )
-
-    setProductoAEliminar(null)
   }
 
-  const handleGuardarProducto = (datos) => {
+  const handleGuardarProducto = async (datos) => {
     const { imagenes = [], ...datosProducto } = datos
 
-    const imagenPrincipal = imagenes[0]?.vistaPrevia
-    const categoriaNombre =
-      categorias[datosProducto.categoriaId] ?? 'Sin categoría'
+    setGuardando(true)
+    limpiarMensajes()
 
-    if (productoSeleccionado) {
-      const productosActualizados = productosMostrados.map((producto) => {
-        if (producto.id !== productoSeleccionado.id) {
-          return producto
-        }
-
-        const imagenAnterior = producto.imagenPrincipalUrl
-
-        if (
-          imagenPrincipal &&
-          imagenAnterior?.startsWith('blob:') &&
-          imagenAnterior !== imagenPrincipal
-        ) {
-          URL.revokeObjectURL(imagenAnterior)
-        }
-
-        return {
-          ...producto,
-          ...datosProducto,
-          categoriaNombre,
-          imagenPrincipalUrl: imagenPrincipal ?? imagenAnterior
-        }
-      })
-
-      setProductosLocales(productosActualizados)
-      setMensaje('Producto actualizado correctamente.')
-    } else {
-      const nuevoId =
-        Math.max(0, ...productosMostrados.map((p) => p.id)) + 1
-
-      const nuevoProducto = {
-        ...datosProducto,
-        id: nuevoId,
-        categoriaNombre,
-        imagenPrincipalUrl: imagenPrincipal ?? null
-      }
-
-      setProductosLocales([...productosMostrados, nuevoProducto])
-      setMensaje('Producto agregado correctamente.')
+    // 1) Guardar el producto (POST o PUT).
+    let guardado
+    try {
+      guardado = productoSeleccionado
+        ? await actualizarProducto(productoSeleccionado.id, datosProducto)
+        : await crearProducto(datosProducto)
+    } catch (err) {
+      // No se guardo nada: el formulario queda abierto para corregir.
+      setErrorAccion(err.message)
+      setGuardando(false)
+      return
     }
 
-    // Conservamos la imagen principal para mostrarla en la tabla.
-    // Liberamos las vistas previas que ya no se utilizan.
-    liberarImagenes(imagenes, imagenPrincipal)
+    // 2) Agregar las imagenes nuevas, una por una y en orden, despues de
+    //    las que ya tenia. La de menor orden es la principal.
+    try {
+      const yaGuardadas = guardado.imagenes?.length ?? 0
+      for (let i = 0; i < imagenes.length; i++) {
+        await agregarImagen(guardado.id, {
+          url: imagenes[i].url,
+          orden: yaGuardadas + i + 1
+        })
+      }
+      setMensaje(
+        productoSeleccionado
+          ? 'Producto actualizado correctamente.'
+          : 'Producto agregado correctamente.'
+      )
+    } catch (err) {
+      // El producto ya existe en el back: se avisa y no se reintenta.
+      setErrorAccion(`El producto se guardó, pero falló una imagen: ${err.message}`)
+    }
 
     setMostrarFormulario(false)
     setProductoSeleccionado(null)
+    setGuardando(false)
+    recargar()
   }
 
-  const handleCancelarFormulario = (imagenes = []) => {
-    liberarImagenes(imagenes)
+  const handleCancelarFormulario = () => {
     setMostrarFormulario(false)
     setProductoSeleccionado(null)
   }
@@ -158,6 +153,12 @@ export default function MisProductos() {
       {mensaje && (
         <p className="mensaje-producto" role="status">
           {mensaje}
+        </p>
+      )}
+
+      {errorAccion && (
+        <p className="mensaje-producto mensaje-producto--error" role="alert">
+          {errorAccion}
         </p>
       )}
 
@@ -194,6 +195,8 @@ export default function MisProductos() {
         <ProductForm
           key={productoSeleccionado?.id ?? 'nuevo'}
           productoInicial={productoSeleccionado}
+          categorias={categorias ?? []}
+          guardando={guardando}
           onGuardar={handleGuardarProducto}
           onCancelar={handleCancelarFormulario}
         />
@@ -201,6 +204,7 @@ export default function MisProductos() {
 
       <DeleteConfirmModal
         producto={productoAEliminar}
+        eliminando={guardando}
         onConfirmar={handleConfirmarEliminar}
         onCancelar={handleCancelarEliminar}
       />

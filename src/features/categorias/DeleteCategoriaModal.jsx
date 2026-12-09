@@ -1,6 +1,7 @@
 
 export default function DeleteCategoriaModal({
   categoria,
+  eliminando = false,
   onConfirmar,
   onCancelar
 }) {
@@ -22,7 +23,7 @@ export default function DeleteCategoriaModal({
         </p>
 
         <p className="categorias-modal-advertencia">
-          Los productos asociados quedarán sin categoría. Esta acción no se
+          Solo se puede eliminar si no tiene productos. Esta acción no se
           puede deshacer.
         </p>
 
@@ -39,8 +40,9 @@ export default function DeleteCategoriaModal({
             type="button"
             className="categorias-btn-accion categorias-btn-eliminar"
             onClick={onConfirmar}
+            disabled={eliminando}
           >
-            Sí, eliminar
+            {eliminando ? 'Eliminando...' : 'Sí, eliminar'}
           </button>
         </div>
       </div>

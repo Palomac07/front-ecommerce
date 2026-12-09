@@ -409,6 +409,22 @@
   box-sizing: border-box;
 }
 
+/* Campo de URL + boton "Agregar" en la misma fila */
+.image-uploader-fila {
+  display: flex;
+  gap: 8px;
+}
+
+.image-uploader-fila input {
+  flex: 1;
+}
+
+.mensaje-producto.mensaje-producto--error {
+  background-color: #fdecea;
+  color: var(--color-error);
+  border-color: #f5c6c0;
+}
+
 /* Vistas previas */
 .image-uploader-grid,
 .image-order-grid {

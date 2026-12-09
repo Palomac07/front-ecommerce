@@ -1,13 +1,11 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import Thumbnails from './Thumbnails'
 
+// Al cambiar de producto, la galeria vuelve a la primera imagen porque
+// DetalleProducto la renderiza con key={producto.id}: una key nueva hace que
+// React la monte de cero, con indiceActivo en 0. No hace falta un useEffect.
 export default function ImageGallery({ imagenes = [], tituloProducto = '' }) {
   const [indiceActivo, setIndiceActivo] = useState(0)
-
-  // Si cambian las imágenes (ej. cambia de producto), reiniciar al primer elemento
-  useEffect(() => {
-    setIndiceActivo(0)
-  }, [imagenes])
 
   const listaImagenes = Array.isArray(imagenes) ? imagenes : []
   const tieneImagenes = listaImagenes.length > 0

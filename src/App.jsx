@@ -1,5 +1,6 @@
 import { Routes, Route } from 'react-router-dom'
 import Layout from './components/Layout.jsx'
+import RutaVendedor from './components/RutaVendedor.jsx'
 
 import Home from './features/home/Home.jsx'
 import Busqueda from './features/busqueda/Busqueda.jsx'
@@ -23,8 +24,9 @@ export default function App() {
         <Route path="buscar" element={<Busqueda />} />
         <Route path="productos/:id" element={<DetalleProducto />} />
         <Route path="carrito" element={<Carrito />} />
-        <Route path="mis-productos" element={<MisProductos />} />
-        <Route path="categorias/:id?" element={<Categorias />} />
+        {/* Pantallas de administracion: solo VENDEDOR */}
+        <Route path="mis-productos" element={<RutaVendedor><MisProductos /></RutaVendedor>} />
+        <Route path="categorias/:id?" element={<RutaVendedor><Categorias /></RutaVendedor>} />
         <Route path="login" element={<Login />} />
         <Route path="registro" element={<Registro />} />
         <Route path="*" element={<NoEncontrado />} />
