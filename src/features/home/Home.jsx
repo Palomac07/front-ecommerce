@@ -21,7 +21,7 @@ export default function Home() {
             producto.categoriaNombre === categoriaActiva.nombre,
     )
 
-    // El contrato no tiene un campo destacado: mostramos hasta ocho productos.
+    // No hay campo "destacado": se muestran los primeros ocho.
     const destacados = filtrados.slice(0, 8)
 
     return (

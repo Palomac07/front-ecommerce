@@ -6,6 +6,7 @@ import EmptyState from './EmptyState.jsx'
 import FilterSidebar from './FilterSidebar.jsx'
 import SortDropdown from './SortDropdown.jsx'
 import { filtrarProductos, validarPrecios } from './filtrarProductos.js'
+import { FiltrosContext } from './filtrosContext.js'
 
 export default function Busqueda() {
   const productosFetch = useApi('/api/productos')
@@ -40,9 +41,14 @@ export default function Busqueda() {
       {loading ? <p className="estado-carga" role="status">Cargando productos y categorías…</p>
         : error ? <p className="estado-error" role="alert">No pudimos cargar el catálogo: {error}</p>
           : <div className="busqueda-layout">
-            <FilterSidebar categorias={categorias} categoriaId={categoriaId} onCategoria={setCategoriaId}
-              minimo={minimo} maximo={maximo} onMinimo={setMinimo} onMaximo={setMaximo}
-              error={errorPrecio} onLimpiar={limpiarFiltros} />
+            {/* Los filtros se comparten por contexto: FilterSidebar y sus hijos los leen con useFiltros() */}
+            <FiltrosContext.Provider value={{
+              categorias, categoriaId, setCategoriaId,
+              minimo, setMinimo, maximo, setMaximo,
+              errorPrecio, limpiarFiltros,
+            }}>
+              <FilterSidebar />
+            </FiltrosContext.Provider>
             <div className="busqueda-resultados">
               <div className="busqueda-toolbar">
                 <p role="status">{errorPrecio ? 'Revisá el rango de precios' : `${resultados.length} ${resultados.length === 1 ? 'producto encontrado' : 'productos encontrados'}`}</p>
