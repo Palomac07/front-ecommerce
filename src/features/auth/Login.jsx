@@ -1,34 +1,32 @@
 import { useEffect, useState } from 'react'
+import { useDispatch, useSelector } from 'react-redux'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import CampoFormulario from './CampoFormulario.jsx'
-import { buscarUsuario, login } from './authApi.js'
-import { cerrarSesion, guardarSesion, obtenerSesion } from './sesion.js'
+import {
+  cerrarSesion,
+  iniciarSesion,
+  limpiarError,
+  selectCargandoLogin,
+  selectErrorLogin,
+  selectUsuario,
+} from './sesionSlice.js'
 import { hayErrores, validarLogin } from './validaciones.js'
 import './auth.css'
 
-/**
- * Ingresar — Dueño: Dario
- *
- * POST /api/auth/login con email y contraseña. El login es por email y no por
- * username, porque el back identifica al usuario por email. La respuesta
- * (LoginResponse) trae token, tipo ("Bearer") y el usuario sin la password.
- *
- * Si ya hay una sesion abierta, en vez del formulario muestra los datos de la
- * cuenta (GET /api/usuarios/{id}) y permite cerrar la sesion.
- */
+// El formulario solo despacha iniciarSesion y lee del store si esta cargando
+// y el error. Con sesion abierta muestra los datos de la cuenta.
 export default function Login() {
   const navigate = useNavigate()
-  const [sesion, setSesion] = useState(() => obtenerSesion())
+  const dispatch = useDispatch()
+  const usuario = useSelector(selectUsuario)
 
-  function handleCerrarSesion() {
-    cerrarSesion()
-    setSesion(null)
-    // Navegar hace que el header se vuelva a dibujar y muestre "Ingresar".
+  async function handleCerrarSesion() {
+    await dispatch(cerrarSesion())
     navigate('/login', { replace: true })
   }
 
-  if (sesion) {
-    return <SesionActiva sesion={sesion} onCerrarSesion={handleCerrarSesion} />
+  if (usuario) {
+    return <SesionActiva usuario={usuario} onCerrarSesion={handleCerrarSesion} />
   }
   return <FormularioLogin />
 }
@@ -41,23 +39,7 @@ function formatearFecha(fecha) {
   })
 }
 
-function SesionActiva({ sesion, onCerrarSesion }) {
-  // Arranca con los datos que vinieron en el login y los refresca con el GET.
-  const [usuario, setUsuario] = useState(sesion.usuario)
-  const [error, setError] = useState(null)
-  const idUsuario = sesion.usuario.id
-
-  useEffect(() => {
-    // Bandera cancelado: con StrictMode el efecto corre dos veces en desarrollo.
-    let cancelado = false
-
-    buscarUsuario(idUsuario)
-      .then((datos) => { if (!cancelado) setUsuario(datos) })
-      .catch((err) => { if (!cancelado) setError(err.message) })
-
-    return () => { cancelado = true }
-  }, [idUsuario])
-
+function SesionActiva({ usuario, onCerrarSesion }) {
   return (
     <section className="auth">
       <div className="auth-tarjeta card">
@@ -81,8 +63,6 @@ function SesionActiva({ sesion, onCerrarSesion }) {
           <dd>{formatearFecha(usuario.fechaRegistro)}</dd>
         </dl>
 
-        {error && <p className="auth-alerta" role="alert">{error}</p>}
-
         <div className="auth-acciones">
           <Link to="/" className="btn">Ir al inicio</Link>
           <button type="button" className="btn btn-secundario" onClick={onCerrarSesion}>
@@ -101,10 +81,16 @@ function FormularioLogin() {
   // Si llega desde el registro, viene con el email recien creado.
   const emailRegistrado = location.state?.emailRegistrado
 
+  // Los campos son estado local: al store va solo lo que usan otros componentes.
   const [valores, setValores] = useState({ email: emailRegistrado ?? '', password: '' })
   const [errores, setErrores] = useState({})
-  const [errorServidor, setErrorServidor] = useState(null)
-  const [enviando, setEnviando] = useState(false)
+
+  const dispatch = useDispatch()
+  const enviando = useSelector(selectCargandoLogin)
+  const errorServidor = useSelector(selectErrorLogin)
+
+  // Al salir de la pantalla se borra el error.
+  useEffect(() => () => { dispatch(limpiarError()) }, [dispatch])
 
   function handleChange(event) {
     const { name, value } = event.target
@@ -117,22 +103,20 @@ function FormularioLogin() {
 
     const nuevosErrores = validarLogin(valores)
     setErrores(nuevosErrores)
-    setErrorServidor(null)
+    dispatch(limpiarError())
     if (hayErrores(nuevosErrores)) return
 
-    setEnviando(true)
     try {
-      const respuesta = await login({
+      // unwrap() lanza si fue rejected.
+      await dispatch(iniciarSesion({
         email: valores.email.trim(),
         password: valores.password,
-      })
-      guardarSesion(respuesta)
+      })).unwrap()
 
-      // replace: con "Atras" no se vuelve al formulario de login ya usado.
-      navigate('/', { replace: true })
-    } catch (error) {
-      setErrorServidor(error.message)
-      setEnviando(false)
+      // Vuelve a la pantalla desde donde lo mandaron al login.
+      navigate(location.state?.desde ?? '/', { replace: true })
+    } catch {
+      // El mensaje de error ya esta en el store.
     }
   }
 
@@ -188,7 +172,8 @@ function FormularioLogin() {
         </p>
 
         <p className="auth-nota">
-          Demo: ingresá con <strong>cliente@demo.com</strong> y la contraseña <strong>Demo1234</strong>.
+          Demo: <strong>cliente@demo.com</strong> (cliente) o <strong>vendedor@demo.com</strong> (vendedor),
+          contraseña <strong>Demo1234</strong>.
         </p>
       </div>
     </section>

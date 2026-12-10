@@ -1,15 +1,9 @@
-/**
- * Input con su etiqueta, un texto de ayuda opcional y su mensaje de error.
- *
- * El error se conecta al input con aria-invalid y aria-describedby, asi un
- * lector de pantalla lo anuncia al entrar al campo. El resto de las props
- * (type, name, value, onChange, autoComplete...) pasan directo al input.
- */
+// Input con etiqueta, ayuda y error. aria-describedby hace que un lector de
+// pantalla anuncie el error al entrar al campo.
 export default function CampoFormulario({ id, etiqueta, error, ayuda, ...props }) {
   const idError = `${id}-error`
   const idAyuda = `${id}-ayuda`
 
-  // Con error se muestra el error y no la ayuda: no tiene sentido anunciar las dos.
   const mostrarAyuda = ayuda && !error
   const describedBy = error ? idError : mostrarAyuda ? idAyuda : undefined
 

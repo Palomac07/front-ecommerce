@@ -1,15 +1,6 @@
-/**
- * Reglas de los formularios de login y registro.
- *
- * Son las mismas que valida el back con Bean Validation (LoginRequest y
- * UsuarioRequest): campos obligatorios, formato de email, largo maximo de cada
- * columna y contrasenia de 6 caracteres o mas. Validar aca solo mejora la
- * experiencia, porque avisa antes de mandar el request: el back vuelve a
- * validar todo, ya que el codigo del front lo controla el usuario.
- *
- * Cada funcion devuelve un objeto { campo: mensaje } con los campos que
- * fallaron. Si esta vacio, el formulario es valido.
- */
+// Las mismas reglas que valida el back con Bean Validation. Aca solo sirven
+// para avisar antes de mandar: el back vuelve a validar todo.
+// Cada funcion devuelve { campo: mensaje } con los campos que fallaron.
 
 const FORMATO_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
@@ -32,7 +23,6 @@ function validarTexto(valor, nombreCampo, maximo) {
   return null
 }
 
-/** Arma el objeto de errores descartando los campos que pasaron. */
 function soloErrores(resultados) {
   return Object.fromEntries(
     Object.entries(resultados).filter(([, mensaje]) => mensaje),
@@ -43,7 +33,6 @@ export function hayErrores(errores) {
   return Object.keys(errores).length > 0
 }
 
-/** LoginRequest: email con formato valido y contrasenia no vacia. */
 export function validarLogin({ email, password }) {
   return soloErrores({
     email: validarEmail(email),
@@ -51,10 +40,7 @@ export function validarLogin({ email, password }) {
   })
 }
 
-/**
- * UsuarioRequest, mas la confirmacion de la contrasenia, que no viaja al back:
- * solo existe para que el usuario no se registre con un error de tipeo.
- */
+// La confirmacion de la contraseña no viaja al back: evita errores de tipeo.
 export function validarRegistro(datos) {
   let password = null
   if (!datos.password.trim()) password = 'La contraseña es obligatoria'

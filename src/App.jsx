@@ -12,10 +12,6 @@ import Login from './features/auth/Login.jsx'
 import Registro from './features/auth/Registro.jsx'
 import NoEncontrado from './components/NoEncontrado.jsx'
 
-/**
- * Mapa de rutas de la maqueta. Cada ruta es el modulo de una persona distinta.
- * El dueño de cada modulo edita solo su carpeta en src/features/.
- */
 export default function App() {
   return (
     <Routes>
