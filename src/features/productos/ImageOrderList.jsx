@@ -1,3 +1,4 @@
+import ImagenProducto from '../../components/ImagenProducto.jsx'
 
 export default function ImageOrderList({
   imagenes = [],
@@ -55,9 +56,10 @@ export default function ImageOrderList({
       <div className="image-order-grid">
         {imagenes.map((imagen, indice) => (
           <div className="image-order-item" key={imagen.id}>
-            <img
+            <ImagenProducto
               src={imagen.url}
               alt={`Imagen ${indice + 1} del producto`}
+              reemplazo={<span className="imagen-rota">No se pudo cargar esta URL</span>}
             />
 
             <div className="image-order-info">

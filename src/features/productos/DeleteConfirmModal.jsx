@@ -1,3 +1,4 @@
+import { useModal } from '../../hooks/useModal.js'
 
 export default function DeleteConfirmModal({
   producto,
@@ -5,6 +6,11 @@ export default function DeleteConfirmModal({
   onConfirmar,
   onCancelar
 }) {
+  // Escape cierra (salvo mientras se esta eliminando) y el foco arranca en "Cancelar".
+  const cancelarRef = useModal(Boolean(producto), () => {
+    if (!eliminando) onCancelar()
+  })
+
   if (!producto) return null
 
   return (
@@ -18,7 +24,7 @@ export default function DeleteConfirmModal({
         <h2 id="titulo-eliminar">Eliminar producto</h2>
 
         <p>
-          ¿Estás segura de que querés eliminar
+          ¿Seguro que querés eliminar
           <strong> {producto.nombre}</strong>?
         </p>
 
@@ -29,6 +35,7 @@ export default function DeleteConfirmModal({
         <div className="modal-acciones">
           <button
             type="button"
+            ref={cancelarRef}
             className="btn btn-secundario"
             onClick={onCancelar}
           >

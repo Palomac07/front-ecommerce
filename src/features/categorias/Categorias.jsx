@@ -12,20 +12,17 @@ export default function Categorias() {
   const { id } = useParams()
   const navigate = useNavigate()
 
-  // GET /api/categorias. recargar() la vuelve a pedir despues de cada cambio.
   const { data, loading, error, recargar } = useApi('/api/categorias')
 
   const [mostrarFormulario, setMostrarFormulario] = useState(false)
   const [categoriaSeleccionada, setCategoriaSeleccionada] = useState(null)
   const [categoriaAEliminar, setCategoriaAEliminar] = useState(null)
   const [mensaje, setMensaje] = useState('')
-  // Mensaje de error del back (nombre repetido, 403, categoria con productos...)
   const [errorAccion, setErrorAccion] = useState('')
   const [guardando, setGuardando] = useState(false)
 
   const categoriasMostradas = data ?? []
 
-  // GET /api/categorias/{id}
   const obtenerCategoria = (idCategoria) =>
     categoriasMostradas.find(
       (categoria) => categoria.id === Number(idCategoria)
@@ -70,11 +67,9 @@ export default function Categorias() {
     setErrorAccion('')
     try {
       if (categoriaSeleccionada) {
-        // PUT /api/categorias/{id}
         await actualizarCategoria(categoriaSeleccionada.id, datos)
         setMensaje(`Categoría "${datos.nombre}" actualizada correctamente.`)
       } else {
-        // POST /api/categorias
         await crearCategoria(datos)
         setMensaje(`Categoría "${datos.nombre}" creada correctamente.`)
       }
@@ -97,7 +92,6 @@ export default function Categorias() {
     setMensaje('')
     setErrorAccion('')
     try {
-      // DELETE /api/categorias/{id}
       await eliminarCategoria(categoria.id)
 
       if (categoriaDetalle?.id === categoria.id) {
@@ -110,7 +104,6 @@ export default function Categorias() {
       setMensaje(`Categoría "${categoria.nombre}" eliminada correctamente.`)
       recargar()
     } catch (err) {
-      // Por ejemplo: "No se puede eliminar una categoría que tiene productos"
       setErrorAccion(err.message)
     } finally {
       setGuardando(false)
