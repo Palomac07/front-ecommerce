@@ -1,9 +1,8 @@
 # front-ecommerce
 
-Maqueta en React del e-commerce del Grupo 6, con datos estaticos que imitan
-exactamente las respuestas del back en Spring Boot. Cuando conectemos la API
-real, lo unico que cambia es la URL del fetch: la forma de los datos ya es la
-misma, asi que los componentes quedan intactos.
+Front en React (Vite) del e-commerce del Grupo 6. Consume la API REST del back
+en Spring Boot: catalogo, busqueda, detalle, carrito y checkout, login y
+registro, y para el vendedor la gestion de productos (con fotos) y categorias.
 
 TPO 3 - Aplicaciones Interactivas - UADE 2C 2026
 Back del proyecto: https://github.com/MG180698/G6-Tp0-Ecommerce
@@ -17,17 +16,35 @@ npm install
 npm run dev
 ```
 
-Abre en http://localhost:5173
+Abre en http://localhost:5173 (el back tiene que estar levantado en
+http://localhost:8080). Para usar otra URL del back, copiar `.env.example` como
+`.env` y cambiar `VITE_API_URL`.
+
+## Estado global y sesion
+
+- **Redux Toolkit** (`src/store/store.js`): un store con dos slices.
+  - `features/auth/sesionSlice.js`: usuario logueado. Thunks `iniciarSesion`,
+    `cerrarSesion` y `restaurarSesion` (pregunta `GET /api/usuarios/me` al
+    cargar la pagina).
+  - `features/carrito/carritoSlice.js`: el carrito del back. Lo leen la Navbar
+    (contador), el detalle y la pantalla del carrito.
+- **Token en cookie HttpOnly**: lo pone el back en el login y lo manda el
+  navegador. El front no lo guarda en ningun lado (`services/api.js` usa
+  `credentials: 'include'`). Si el back responde 401, se cierra la sesion en el
+  store desde un solo lugar.
+- **useContext**: los filtros de la busqueda (`features/busqueda/filtrosContext.js`).
 
 ## Estructura
 
 ```
 public/
-  data/           JSON que imitan las respuestas del back (el contrato)
-  img/            Imagenes de prueba
+  img/            Imagenes de los productos de ejemplo
 src/
-  components/     Compartido: Layout, Navbar, Footer, NoEncontrado
-  hooks/          useMockFetch + formatearPrecio
+  services/api.js pedirApi: unico acceso al back (URL, credenciales, errores, 401)
+  store/          Store de Redux Toolkit
+  hooks/          useApi (GET con loading/error), useModal, formatearPrecio
+  components/     Compartido: Layout, Navbar, CartIcon, RutaVendedor, NoEncontrado
+  test/           Configuracion y ayudas de los tests (Vitest)
   styles/         base.css: variables, reset y responsive
   features/       Un modulo por persona. Cada uno edita SOLO su carpeta.
     home/         Tomas
@@ -39,32 +56,34 @@ src/
     auth/         Dario
 ```
 
-## Contrato de datos
+Cada modulo tiene su archivo `*Api.js` con las llamadas al back de esa pantalla
+(todas pasan por `pedirApi`). Los datos tienen la forma de los DTOs del back:
+importes `BigDecimal` como numero, fechas `LocalDateTime` sin zona y `rol`
+`"CLIENTE"` o `"VENDEDOR"`.
 
-Los archivos de `public/data/` tienen los **mismos campos** que devuelven los
-DTOs del back. No cambiarlos sin avisar al grupo.
+Usuarios de prueba (los carga el back al arrancar), contraseña `Demo1234`:
+`cliente@demo.com` y `vendedor@demo.com`.
 
-| Archivo | DTO del back |
+## Tests
+
+```bash
+npm test             # una vez
+npm run test:watch   # se vuelven a correr al guardar
+```
+
+Vitest + Testing Library sobre jsdom. No hace falta el back: `fetch` y los
+`*Api.js` se reemplazan con `vi.mock` / `vi.stubGlobal`.
+
+| Archivo | Que prueba |
 |---|---|
-| `productos.json` | `ProductoResumenResponse[]` |
-| `producto-{id}.json` | `ProductoDetalleResponse` |
-| `categorias.json` | `CategoriaResponse[]` |
-| `carrito.json`, `carrito-vacio.json` | `CarritoDTO` |
-| `checkout.json` | `CheckoutResponse` |
-| `login.json` | `LoginResponse` |
+| `services/api.test.js` | `pedirApi`: `credentials: 'include'`, 204, mensaje y status del error, back apagado, 401 que cierra la sesion |
+| `features/carrito/carritoApi.test.js` | El carrito se crea si no existe (404) y se reintenta si ya existia (409) |
+| `features/auth/sesionSlice.test.js` | Thunks y reducers de la sesion: restaurar, login ok y con error, logout sin conexion |
+| `features/carrito/carritoSlice.test.js` | `condition` sin sesion, `procesando`, status del rechazo y reset al cambiar de usuario |
+| `features/auth/validaciones.test.js`, `features/busqueda/filtrarProductos.test.js`, `features/carrito/sugeridos.test.js` | Funciones puras de validacion, filtrado y sugeridos del carrito |
+| `components/RutaVendedor.test.jsx`, `features/auth/Login.test.jsx`, `features/productos/ProductForm.test.jsx` | Componentes renderizados: redireccion por rol, flujo del login y fotos al editar un producto |
 
-Tres reglas que rompen la integracion si se pasan por alto:
-
-- Los importes son `BigDecimal` en Java: numero, **sin comillas**.
-- Las fechas son `LocalDateTime`: `"2026-09-01T12:00:00"`, **sin zona ni Z**.
-- `rol` solo acepta `"CLIENTE"` o `"VENDEDOR"`.
-
-Casos borde que ya estan en los datos, a proposito:
-
-- Producto 8: `stock: 0`, `imagenes: []` y `imagenPrincipalUrl: null`.
-- `carrito-vacio.json`: lo que devuelve `DELETE /api/carrito/items`.
-- `cantidadProductos` es la **suma de cantidades** (3 en el mock), no la
-  cantidad de lineas.
+Las ayudas comunes estan en `src/test/` (store de prueba, respuestas falsas).
 
 ## Como trabajamos
 
@@ -77,6 +96,6 @@ Casos borde que ya estan en los datos, a proposito:
 ## Nota para quien escriba su pantalla
 
 El proyecto usa `<StrictMode>`, asi que **en desarrollo React monta cada
-componente dos veces** y el fetch sale duplicado. Por eso `useMockFetch` tiene
+componente dos veces** y el fetch sale duplicado. Por eso `useApi` tiene
 la bandera `cancelado` y devuelve una funcion de limpieza. Si escribis tu
 propio fetch, copiá ese patron o vas a ver parpadeos que parecen un bug.
