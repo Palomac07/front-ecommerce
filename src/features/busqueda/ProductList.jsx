@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { formatearPrecio } from '../../hooks/useApi.js'
+import ImagenProducto from '../../components/ImagenProducto.jsx'
 
 export default function ProductList({ productos }) {
   return (
@@ -8,9 +9,11 @@ export default function ProductList({ productos }) {
         <article key={producto.id} className="card busqueda-producto">
           <Link to={`/productos/${producto.id}`} className="busqueda-enlace">
             <div className="busqueda-imagen">
-              {producto.imagenPrincipalUrl
-                ? <img src={producto.imagenPrincipalUrl} alt={producto.nombre} />
-                : <span>Sin imagen</span>}
+              <ImagenProducto
+                src={producto.imagenPrincipalUrl}
+                alt={producto.nombre}
+                reemplazo={<span>Sin imagen</span>}
+              />
             </div>
             <div className="busqueda-producto-info">
               <p className="busqueda-categoria">{producto.categoriaNombre}</p>

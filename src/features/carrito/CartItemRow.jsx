@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { formatearPrecio } from '../../hooks/useApi.js'
 import QuantityStepper from './QuantityStepper'
+import ImagenProducto from '../../components/ImagenProducto.jsx'
 
 /**
  * Una linea del carrito (ItemCarritoDTO). El producto del catalogo se usa
@@ -13,11 +14,7 @@ export default function CartItemRow({ item, producto, onCambiarCantidad, onElimi
   return (
     <li className="carrito-item">
       <div className="carrito-item-imagen">
-        {imagen ? (
-          <img src={imagen} alt="" />
-        ) : (
-          <span className="carrito-sin-imagen">Sin imagen</span>
-        )}
+        <ImagenProducto src={imagen} reemplazo={<span className="carrito-sin-imagen">Sin imagen</span>} />
       </div>
 
       <div className="carrito-item-datos">

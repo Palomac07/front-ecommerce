@@ -5,17 +5,8 @@ import { registrar } from './authApi.js'
 import { hayErrores, validarRegistro } from './validaciones.js'
 import './auth.css'
 
-/**
- * Crear cuenta — Dueño: Dario
- *
- * POST /api/usuarios con UsuarioRequest. Al terminar lleva al login con el
- * email ya cargado; la consulta GET /api/usuarios/{id} la usa la pantalla de
- * login para mostrar la cuenta de la sesion activa.
- *
- * No hay selector de rol a proposito: el back asigna CLIENTE cuando no se
- * manda. Si el formulario ofreciera VENDEDOR, cualquiera podria darse
- * permisos de vendedor solo con elegirlo.
- */
+// Sin selector de rol a proposito: el back siempre crea un CLIENTE.
+// Al terminar lleva al login con el email ya cargado.
 
 const VALORES_INICIALES = {
   username: '',

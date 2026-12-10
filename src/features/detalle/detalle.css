@@ -1,7 +1,4 @@
-/* ============================================================
-   Estilos específicos del módulo Detalle de Producto (Manuel)
-   Ubicación: src/features/detalle/detalle.css
-   ============================================================ */
+/* Detalle de producto */
 
 .detalle-producto {
   display: flex;
@@ -145,6 +142,11 @@
   object-fit: contain;
 }
 
+.thumbnails__sin-imagen {
+  font-size: 0.65rem;
+  color: var(--color-texto-suave);
+}
+
 /* ---------- Información del Producto ---------- */
 .product-info {
   display: flex;
@@ -258,23 +260,6 @@
   letter-spacing: -0.5px;
 }
 
-.price-block__financiacion {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  font-size: 0.9rem;
-  color: #2e7d32;
-}
-
-.price-block__cuotas strong {
-  font-weight: 600;
-}
-
-.price-block__metodos {
-  font-size: 0.82rem;
-  color: var(--color-texto-suave);
-}
-
 /* ---------- BuyPanel ---------- */
 .buy-panel {
   padding: 22px;
@@ -367,6 +352,16 @@
 
 .buy-panel__sin-stock-aviso p {
   margin: 0;
+}
+
+.buy-panel__aviso-carrito {
+  margin: 0;
+  background: #e8f1f6;
+  border-left: 4px solid var(--color-primario);
+  padding: 10px 14px;
+  border-radius: var(--radio);
+  color: var(--color-primario-oscuro);
+  font-size: 0.9rem;
 }
 
 .buy-panel__acciones {

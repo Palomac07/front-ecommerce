@@ -256,6 +256,8 @@
 /* Formulario para crear y editar productos */
 
 .producto-formulario {
+  /* Al hacer scrollIntoView, que no quede tapado por la navbar fija. */
+  scroll-margin-top: 80px;
   display: flex;
   flex-direction: column;
   gap: 20px;
@@ -520,4 +522,17 @@
   .image-order-item img {
     height: 100px;
   }
+}
+
+.imagen-rota {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 130px;
+  padding: 8px;
+  border-radius: 6px;
+  background: #fdecea;
+  color: var(--color-error);
+  font-size: 0.8rem;
+  text-align: center;
 }

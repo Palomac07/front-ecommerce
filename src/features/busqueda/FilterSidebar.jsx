@@ -1,13 +1,17 @@
+import './busqueda.css'
 import CategoryFilter from './CategoryFilter.jsx'
 import PriceFilter from './PriceFilter.jsx'
+import { useFiltros } from './filtrosContext.js'
 
-export default function FilterSidebar({ categorias, categoriaId, onCategoria, minimo, maximo, onMinimo, onMaximo, error, onLimpiar }) {
+export default function FilterSidebar() {
+  // Solo usa limpiarFiltros: lo demas lo leen sus hijos del contexto.
+  const { limpiarFiltros } = useFiltros()
   return (
     <aside className="card busqueda-filtros" aria-labelledby="busqueda-filtros-titulo">
       <h2 id="busqueda-filtros-titulo">Filtros</h2>
-      <CategoryFilter categorias={categorias} valor={categoriaId} onChange={onCategoria} />
-      <PriceFilter minimo={minimo} maximo={maximo} onMinimo={onMinimo} onMaximo={onMaximo} error={error} />
-      <button type="button" className="btn btn-secundario" onClick={onLimpiar}>Limpiar filtros</button>
+      <CategoryFilter />
+      <PriceFilter />
+      <button type="button" className="btn btn-secundario" onClick={limpiarFiltros}>Limpiar filtros</button>
     </aside>
   )
 }

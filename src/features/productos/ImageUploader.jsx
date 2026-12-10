@@ -2,13 +2,8 @@ import { useState } from 'react'
 
 const MAX_URL = 500
 
-/**
- * Agrega imagenes por URL. El back (ImagenProductoRequest) guarda la URL de
- * la imagen, no el archivo: por eso no se elige un archivo del disco, que
- * solo existiria en este navegador.
- *
- * Acepta rutas del front (/img/audio.svg) o direcciones web (https://...).
- */
+// Imagenes por URL (el back guarda la URL, no el archivo): rutas del front
+// como /img/audio.svg o direcciones https://.
 export default function ImageUploader({
   imagenes = [],
   onImagenesChange,

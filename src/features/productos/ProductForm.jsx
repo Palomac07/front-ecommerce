@@ -1,14 +1,11 @@
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import FormField from './FormField'
 import ImageUploader from './ImageUploader'
 import ImageOrderList from './ImageOrderList'
+import ImagenProducto from '../../components/ImagenProducto.jsx'
 
-/**
- * Formulario de ProductoRequest. Al editar, productoInicial es el
- * ProductoDetalleResponse del back (trae descripcion, categoriaNombre e
- * imagenes). Las categorias del select vienen de GET /api/categorias.
- */
+// Alta y edicion. Al editar, productoInicial es el detalle que devuelve el back.
 export default function ProductForm({
   productoInicial = null,
   categorias = [],
@@ -30,10 +27,13 @@ export default function ProductForm({
   })
 
   const [errores, setErrores] = useState({})
-  // Imagenes NUEVAS a agregar. Las ya guardadas (imagenesGuardadas) no se
-  // pueden quitar ni reordenar: el back no tiene endpoint para eso.
+  // Las nuevas se suben al guardar. Las guardadas que se quitan tambien se
+  // borran recien al guardar: si se cancela, no se pierde nada.
   const [imagenes, setImagenes] = useState([])
-  const imagenesGuardadas = productoInicial?.imagenes ?? []
+  const [idsAQuitar, setIdsAQuitar] = useState([])
+  const imagenesGuardadas = (productoInicial?.imagenes ?? []).filter(
+    (imagen) => !idsAQuitar.includes(imagen.id)
+  )
 
   const esEdicion = Boolean(productoInicial)
 
@@ -56,10 +56,14 @@ export default function ProductForm({
 
     if (!formulario.nombre.trim()) {
       nuevosErrores.nombre = 'El nombre es obligatorio.'
+    } else if (formulario.nombre.trim().length > 100) {
+      nuevosErrores.nombre = 'El nombre no puede superar los 100 caracteres.'
     }
 
     if (!formulario.descripcion.trim()) {
       nuevosErrores.descripcion = 'La descripción es obligatoria.'
+    } else if (formulario.descripcion.trim().length > 1000) {
+      nuevosErrores.descripcion = 'La descripción no puede superar los 1000 caracteres.'
     }
 
     if (
@@ -68,6 +72,8 @@ export default function ProductForm({
       Number(formulario.precio) <= 0
     ) {
       nuevosErrores.precio = 'Ingresá un precio mayor a cero.'
+    } else if (!/^\d{1,10}(\.\d{1,2})?$/.test(String(formulario.precio))) {
+      nuevosErrores.precio = 'El precio admite hasta 10 cifras enteras y 2 decimales.'
     }
 
     if (
@@ -97,12 +103,23 @@ export default function ProductForm({
       precio: Number(formulario.precio),
       stock: Number(formulario.stock),
       categoriaId: Number(formulario.categoriaId),
-      imagenes
+      imagenes,
+      imagenesAQuitar: idsAQuitar
     })
   }
 
+  // Esta debajo de la tabla: al abrirse baja hasta aca y enfoca el primer campo.
+  const formularioRef = useRef(null)
+  useEffect(() => {
+    const formulario = formularioRef.current
+    if (!formulario) return
+    formulario.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    formulario.querySelector('input, textarea, select')?.focus({ preventScroll: true })
+  }, [])
+
+  // noValidate: los errores los muestra validarFormulario, con los mismos limites que el back.
   return (
-    <form className="producto-formulario" onSubmit={handleSubmit}>
+    <form ref={formularioRef} className="producto-formulario" onSubmit={handleSubmit} noValidate>
       <h2>{esEdicion ? 'Editar producto' : 'Nuevo producto'}</h2>
 
       <FormField
@@ -186,13 +203,27 @@ export default function ProductForm({
         {imagenesGuardadas.length > 0 && (
           <div className="image-order-list">
             <h3>Imágenes guardadas</h3>
-            <p>Las nuevas se agregan después de estas.</p>
+            <p>Las nuevas se agregan después de estas. Lo que quites se borra al guardar.</p>
             <div className="image-order-grid">
               {imagenesGuardadas.map((imagen, indice) => (
                 <div className="image-order-item" key={imagen.id}>
-                  <img src={imagen.url} alt={`Imagen ${indice + 1} del producto`} />
+                  <ImagenProducto
+                    src={imagen.url}
+                    alt={`Imagen ${indice + 1} del producto`}
+                    reemplazo={<span className="imagen-rota">No se pudo cargar esta URL</span>}
+                  />
                   <div className="image-order-info">
                     <span>{indice === 0 ? 'Imagen principal' : `Imagen ${indice + 1}`}</span>
+                  </div>
+                  <div className="image-order-actions">
+                    <button
+                      type="button"
+                      className="btn-quitar-imagen"
+                      onClick={() => setIdsAQuitar((anteriores) => [...anteriores, imagen.id])}
+                      aria-label={`Quitar imagen ${indice + 1}`}
+                    >
+                      Quitar
+                    </button>
                   </div>
                 </div>
               ))}

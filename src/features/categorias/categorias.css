@@ -1,7 +1,4 @@
-/* ============================================================
-   Categorias (ABM). Clases con prefijo "categoria(s)-" para no
-   pisarse con los estilos de otros modulos.
-   ============================================================ */
+/* ABM de categorias (prefijo "categoria(s)-"). */
 
 .categorias {
   display: flex;

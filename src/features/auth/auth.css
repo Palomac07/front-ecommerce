@@ -1,11 +1,4 @@
-/* ============================================================
-   Estilos de Login y Registro (modulo auth).
-
-   Todas las clases empiezan con "auth-": el CSS que importa cada
-   componente es global, asi que el prefijo evita pisar las clases
-   de otros modulos. Colores y radios salen de las variables de
-   base.css.
-   ============================================================ */
+/* Login y Registro. El CSS importado es global: el prefijo "auth-" evita choques. */
 
 .auth {
   display: flex;

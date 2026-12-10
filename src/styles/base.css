@@ -1,10 +1,5 @@
-/* ============================================================
-   Estilos base de la maqueta.
-
-   Variables, reset, layout y utilidades compartidas. Cada modulo
-   agrega SU propio .css dentro de src/features/<modulo>/ y lo importa
-   desde su componente, para que no nos pisemos entre ramas.
-   ============================================================ */
+/* Variables, reset, layout y utilidades compartidas.
+   Cada pantalla tiene su propio .css en src/features/<carpeta>/. */
 
 :root {
   --color-fondo: #f5f6f8;
@@ -79,6 +74,11 @@ button.btn-texto:hover { color: var(--color-primario); }
   background: var(--color-primario); color: #fff;
   padding: 7px 15px; border-radius: var(--radio); font-size: 0.9rem;
 }
+.btn-carrito-contador {
+  display: inline-block; min-width: 20px; margin-left: 6px; padding: 0 6px;
+  border-radius: 999px; background: #fff; color: var(--color-primario);
+  font-size: 0.8rem; font-weight: 700; text-align: center; line-height: 20px;
+}
 
 /* ---------- Botones y formularios ---------- */
 
@@ -122,21 +122,6 @@ input:focus, select:focus, textarea:focus {
 .estado-error { color: var(--color-error); }
 .estado-vacio h2 { font-size: 2.6rem; margin: 0 0 8px; color: var(--color-texto); }
 
-/* Marca visual de los modulos que todavia no implemento su dueño */
-.pendiente {
-  border: 2px dashed var(--color-borde);
-  border-radius: var(--radio);
-  padding: 40px 24px; text-align: center;
-  color: var(--color-texto-suave);
-  background: var(--color-superficie);
-}
-.pendiente h2 { margin: 0 0 6px; color: var(--color-texto); font-size: 1.3rem; }
-.pendiente .duenio {
-  display: inline-block; margin-top: 10px;
-  background: var(--color-primario); color: #fff;
-  padding: 3px 12px; border-radius: 999px; font-size: 0.8rem;
-}
-
 /* ---------- Footer ---------- */
 
 .footer {
@@ -148,10 +133,7 @@ input:focus, select:focus, textarea:focus {
 .footer p { margin: 0 0 4px; }
 .footer-nota { font-size: 0.8rem; opacity: 0.8; }
 
-/* ============================================================
-   Responsive. Se evalua que ande en escritorio y en movil, asi que
-   cada modulo tiene que probar su pantalla en los dos tamaños.
-   ============================================================ */
+/* ---------- Responsive ---------- */
 
 @media (max-width: 768px) {
   .nav-links { order: 3; width: 100%; gap: 14px; }

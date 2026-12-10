@@ -47,6 +47,7 @@ export default function CategoriasTable({
                     type="button"
                     className="categorias-btn-accion categorias-btn-ver"
                     onClick={() => onVer(categoria.id)}
+                    aria-label={`Ver la categoría ${categoria.nombre}`}
                   >
                     Ver
                   </button>
@@ -55,6 +56,7 @@ export default function CategoriasTable({
                     type="button"
                     className="categorias-btn-accion categorias-btn-editar"
                     onClick={() => onEditar(categoria.id)}
+                    aria-label={`Editar la categoría ${categoria.nombre}`}
                   >
                     Editar
                   </button>
@@ -63,6 +65,7 @@ export default function CategoriasTable({
                     type="button"
                     className="categorias-btn-accion categorias-btn-eliminar"
                     onClick={() => onEliminar(categoria)}
+                    aria-label={`Eliminar la categoría ${categoria.nombre}`}
                   >
                     Eliminar
                   </button>

@@ -40,7 +40,7 @@ export default function DetalleProducto() {
   }
 
   return (
-    <main className="detalle-producto">
+    <article className="detalle-producto">
       <nav className="detalle-breadcrumb" aria-label="Navegación de migas de pan">
         <Link to="/" className="detalle-breadcrumb__link">Inicio</Link>
         <span className="detalle-breadcrumb__separador" aria-hidden="true">/</span>
@@ -67,6 +67,6 @@ export default function DetalleProducto() {
           <BuyPanel producto={producto} />
         </section>
       </div>
-    </main>
+    </article>
   )
 }
