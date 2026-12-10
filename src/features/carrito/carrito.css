@@ -1,7 +1,4 @@
-/* ============================================================
-   Carrito y checkout. Clases con prefijo "carrito-" para no
-   pisarse con los estilos de otros modulos.
-   ============================================================ */
+/* Carrito y checkout (prefijo "carrito-"). */
 
 .carrito {
   display: flex;

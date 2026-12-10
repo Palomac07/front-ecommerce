@@ -1,150 +1,94 @@
 import { useEffect, useState } from 'react'
+import { useDispatch, useSelector } from 'react-redux'
 import { Link, useNavigate } from 'react-router-dom'
 import { useApi } from '../../hooks/useApi.js'
-import { cerrarSesion, obtenerSesion } from '../auth/sesion.js'
+import { selectEstaLogueado, selectSesionVerificada } from '../auth/sesionSlice.js'
 import {
-  agregarItem,
+  agregarAlCarrito,
   cambiarCantidad,
-  checkout,
-  obtenerCarrito,
-  quitarItem,
-  vaciar,
-} from './carritoApi.js'
+  cargarCarrito,
+  finalizarCompra,
+  quitarDelCarrito,
+  selectCarrito,
+  selectErrorCarrito,
+  selectEstadoCarrito,
+  selectProcesandoCarrito,
+  vaciarCarrito,
+} from './carritoSlice.js'
 import CartItemList from './CartItemList'
 import CheckoutButton from './CheckoutButton'
 import CheckoutResult from './CheckoutResult'
 import OrderSummary from './OrderSummary'
 import SuggestedProducts from './SuggestedProducts'
+import { elegirSugeridos } from './sugeridos.js'
 import './carrito.css'
 
-/**
- * Carrito y checkout — Dueña: Lucia
- *
- * Conectado a la API real (/api/carrito) a traves de carritoApi.js. El back
- * es la fuente de verdad: despues de cada operacion se muestra el CarritoDTO
- * que devuelve, sin recalcular nada en el front.
- *
- * El catalogo (stock, imagenes, sugeridos) sale de GET /api/productos.
- * Requiere sesion: sin token, el back responde 401 y se manda al login.
- */
+// El carrito esta en el store (carritoSlice): esta pantalla despacha las
+// operaciones y muestra lo que devuelve el back, sin recalcular nada.
 export default function Carrito() {
   const navigate = useNavigate()
+  const dispatch = useDispatch()
 
-  // GET /api/productos (publico): stock e imagen de cada producto
-  const { data: productos } = useApi('/api/productos')
+  // Catalogo: stock e imagen de cada item, y los sugeridos.
+  const { data: productos, recargar: recargarProductos } = useApi('/api/productos')
 
-  const [carrito, setCarrito] = useState(null)
-  const [cargando, setCargando] = useState(true)
-  const [error, setError] = useState(null)
-  // Cambia para volver a disparar la carga inicial (boton "Reintentar").
-  const [intento, setIntento] = useState(0)
+  const verificada = useSelector(selectSesionVerificada)
+  const estaLogueado = useSelector(selectEstaLogueado)
+  const carrito = useSelector(selectCarrito)
+  const estado = useSelector(selectEstadoCarrito)
+  const error = useSelector(selectErrorCarrito)
+  const operando = useSelector(selectProcesandoCarrito)
 
-  // true mientras hay una operacion en curso: evita dobles clics.
-  const [operando, setOperando] = useState(false)
   const [mensaje, setMensaje] = useState(null)
-
   const [procesandoCheckout, setProcesandoCheckout] = useState(false)
   const [resultadoCheckout, setResultadoCheckout] = useState(null)
 
-  /** Token vencido o invalido: se borra la sesion y se va al login. */
-  const irAlLogin = () => {
-    cerrarSesion()
-    navigate('/login', { replace: true })
-  }
-
-  // Carga inicial: GET /api/carrito (si no existe, carritoApi lo crea).
-  // Depende de navigate e intento: corre al montar y en cada "Reintentar".
+  // Sin sesion (o si vence mientras se esta aca), al login.
   useEffect(() => {
-    if (!obtenerSesion()) {
-      navigate('/login', { replace: true })
-      return
-    }
+    if (verificada && !estaLogueado) navigate('/login', { replace: true, state: { desde: '/carrito' } })
+  }, [verificada, estaLogueado, navigate])
 
-    // Con StrictMode el efecto corre dos veces: la bandera descarta la
-    // respuesta de la primera ejecucion.
-    let cancelado = false
+  // Se pide cada vez que se entra, para ver el stock actualizado.
+  useEffect(() => {
+    if (estaLogueado) dispatch(cargarCarrito())
+  }, [dispatch, estaLogueado])
 
-    async function cargarCarrito() {
-      try {
-        const datos = await obtenerCarrito()
-        if (!cancelado) setCarrito(datos)
-      } catch (err) {
-        if (cancelado) return
-        if (err.status === 401) {
-          cerrarSesion()
-          navigate('/login', { replace: true })
-          return
-        }
-        setError(err.message)
-      } finally {
-        if (!cancelado) setCargando(false)
-      }
-    }
+  const handleReintentar = () => dispatch(cargarCarrito())
 
-    cargarCarrito()
-    return () => { cancelado = true }
-  }, [navigate, intento])
-
-  const handleReintentar = () => {
-    setCargando(true)
-    setError(null)
-    setIntento((anterior) => anterior + 1)
-  }
-
-  /**
-   * Ejecuta una operacion contra el back mostrando "operando" y, si falla,
-   * el mensaje de error que mando el back (por ejemplo, falta de stock).
-   */
+  // Si falla, muestra el mensaje del back. El 401 lo resuelve el efecto de arriba.
   async function operar(accion, textoOk) {
     if (operando) return
-    setOperando(true)
     setMensaje(null)
     try {
-      await accion()
+      await dispatch(accion).unwrap()
       if (textoOk) setMensaje({ tipo: 'ok', texto: textoOk })
     } catch (err) {
-      if (err.status === 401) {
-        irAlLogin()
-        return
-      }
-      setMensaje({ tipo: 'error', texto: err.message })
-    } finally {
-      setOperando(false)
+      if (err.status !== 401) setMensaje({ tipo: 'error', texto: err.mensaje })
     }
   }
 
   const handleCambiarCantidad = (productoId, cantidad) => {
     if (cantidad < 1) return
-    // PUT /api/carrito/items/{productoId}  body { cantidad }
-    // El back valida el stock y responde 400 si no alcanza.
-    operar(async () => {
-      setCarrito(await cambiarCantidad(productoId, cantidad))
-    })
+    // El back valida el stock y responde error si no alcanza.
+    operar(cambiarCantidad({ productoId, cantidad }))
   }
 
   const handleEliminarItem = (productoId) => {
-    // DELETE /api/carrito/items/{productoId}
     const eliminado = carrito.items.find((item) => item.productoId === productoId)
-    operar(async () => {
-      setCarrito(await quitarItem(productoId))
-    }, `Se quitó "${eliminado?.nombre}" del carrito.`)
+    operar(quitarDelCarrito(productoId), `Se quitó "${eliminado?.nombre}" del carrito.`)
   }
 
   const handleAgregarProducto = (productoId, cantidad) => {
-    // POST /api/carrito/items  body { productoId, cantidad }
-    // Si el producto ya esta en el carrito, el back suma la cantidad.
+    // Si ya estaba en el carrito, el back suma la cantidad.
     const producto = productos?.find((p) => p.id === productoId)
-    operar(async () => {
-      setCarrito(await agregarItem(productoId, cantidad))
-    }, `Agregaste "${producto?.nombre ?? 'el producto'}" al carrito.`)
+    operar(
+      agregarAlCarrito({ productoId, cantidad }),
+      `Agregaste "${producto?.nombre ?? 'el producto'}" al carrito.`,
+    )
   }
 
   const handleVaciarCarrito = () => {
-    // DELETE /api/carrito/items -> 204 sin cuerpo: se vuelve a pedir el carrito.
-    operar(async () => {
-      await vaciar()
-      setCarrito(await obtenerCarrito())
-    }, 'Vaciaste el carrito.')
+    operar(vaciarCarrito(), 'Vaciaste el carrito.')
   }
 
   const handleCheckout = async () => {
@@ -153,26 +97,20 @@ export default function Carrito() {
     setMensaje(null)
     setProcesandoCheckout(true)
     try {
-      // POST /api/carrito/checkout: el back descuenta stock y vacia el carrito.
-      const resultado = await checkout()
+      const { resultado } = await dispatch(finalizarCompra()).unwrap()
       setResultadoCheckout(resultado)
-      setCarrito(await obtenerCarrito())
+      // La compra desconto stock: se recarga el catalogo.
+      recargarProductos()
     } catch (err) {
-      if (err.status === 401) {
-        irAlLogin()
-        return
-      }
-      setMensaje({ tipo: 'error', texto: err.message })
+      if (err.status !== 401) setMensaje({ tipo: 'error', texto: err.mensaje })
     } finally {
       setProcesandoCheckout(false)
     }
   }
 
-  const sugeridos = carrito && productos
-    ? productos.filter(
-        (producto) => !carrito.items.some((item) => item.productoId === producto.id)
-      )
-    : []
+  const cargando = !carrito && (estado === 'cargando' || estado === 'inactivo')
+
+  const sugeridos = carrito && productos ? elegirSugeridos(productos, carrito) : []
 
   return (
     <section className="carrito">
@@ -204,7 +142,7 @@ export default function Carrito() {
 
       {cargando && <p className="estado-carga">Cargando carrito...</p>}
 
-      {!cargando && error && (
+      {estado === 'error' && (
         <div className="carrito-aviso card" role="alert">
           <h2>No pudimos cargar tu carrito</h2>
           <p className="carrito-texto-error">Error: {error}</p>

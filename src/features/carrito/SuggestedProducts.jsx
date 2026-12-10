@@ -1,10 +1,8 @@
 import { Link } from 'react-router-dom'
 import { formatearPrecio } from '../../hooks/useApi.js'
+import ImagenProducto from '../../components/ImagenProducto.jsx'
 
-/**
- * "También te puede interesar": productos del catalogo que no estan en el
- * carrito. Los que no tienen stock se muestran pero no se pueden agregar.
- */
+// "También te puede interesar": los elige elegirSugeridos (sugeridos.js).
 export default function SuggestedProducts({ productos, onAgregar }) {
   if (productos.length === 0) return null
 
@@ -19,11 +17,11 @@ export default function SuggestedProducts({ productos, onAgregar }) {
           return (
             <li key={producto.id} className="carrito-sugerido card">
               <Link to={`/productos/${producto.id}`} className="carrito-sugerido-imagen">
-                {producto.imagenPrincipalUrl ? (
-                  <img src={producto.imagenPrincipalUrl} alt="" loading="lazy" />
-                ) : (
-                  <span className="carrito-sin-imagen">Sin imagen</span>
-                )}
+                <ImagenProducto
+                  src={producto.imagenPrincipalUrl}
+                  loading="lazy"
+                  reemplazo={<span className="carrito-sin-imagen">Sin imagen</span>}
+                />
               </Link>
 
               <div className="carrito-sugerido-datos">

@@ -1,3 +1,5 @@
+import ImagenProducto from '../../components/ImagenProducto.jsx'
+
 export default function Thumbnails({ imagenes = [], indiceActivo, onSeleccionar, tituloProducto }) {
   if (!imagenes || imagenes.length <= 1) return null
 
@@ -16,11 +18,12 @@ export default function Thumbnails({ imagenes = [], indiceActivo, onSeleccionar,
             className={`thumbnails__item ${esActiva ? 'thumbnails__item--activo' : ''}`}
             onClick={() => onSeleccionar(index)}
           >
-            <img
+            <ImagenProducto
               src={img.url}
               alt={`${tituloProducto || 'Producto'} miniatura ${index + 1}`}
               className="thumbnails__img"
               loading="lazy"
+              reemplazo={<span className="thumbnails__sin-imagen">Sin imagen</span>}
             />
           </button>
         )
